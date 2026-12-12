@@ -1,4 +1,6 @@
-// Export resolved production runtime artifacts without assuming a Gradle project path.
+// Export production runtime dependencies while avoiding ambiguous artifact views of local Android projects.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 gradle.projectsEvaluated {
     def root = gradle.rootProject
 
@@ -36,18 +38,25 @@ gradle.projectsEvaluated {
             outputDir.mkdirs()
             def indexFile = new File(outputDir, "artifact-index.tsv")
             indexFile.text = "group\\tmodule\\tversion\\tfile\\n"
-            configuration.resolvedConfiguration.resolvedArtifacts
-                .sort { a, b -> a.moduleVersion.id.toString() <=> b.moduleVersion.id.toString() }
+            // Resolve external Maven artifacts only. Local :project dependencies are already
+            // represented in the dependency graph and expose multiple AGP artifact variants;
+            // requesting their files without an artifactType causes Gradle variant ambiguity.
+            def externalArtifacts = configuration.incoming.artifactView {
+                componentFilter { id -> id instanceof ModuleComponentIdentifier }
+            }.artifacts.artifacts
+            externalArtifacts
+                .sort { a, b -> a.id.componentIdentifier.displayName <=> b.id.componentIdentifier.displayName }
                 .each { artifact ->
                     def source = artifact.file
                     if (source.name.endsWith(".aar") || source.name.endsWith(".jar")) {
-                        def id = artifact.moduleVersion.id
-                        def safeName = ([id.group, id.name, id.version, artifact.classifier ?: "main"]
+                        def id = artifact.id.componentIdentifier
+                        def version = id.version
+                        def safeName = ([id.group, id.module, version, "main"]
                             .join("__").replaceAll("[^A-Za-z0-9_.-]", "_"))
                         def destination = new File(outputDir, safeName + source.name.substring(source.name.lastIndexOf(".")))
                         java.nio.file.Files.copy(source.toPath(), destination.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        indexFile.append([id.group, id.name, id.version, destination.name].join("\\t") + "\\n")
+                        indexFile.append([id.group, id.module, version, destination.name].join("\\t") + "\\n")
                     }
                 }
             new File(root.projectDir, "android-app-module.txt").text = app.path + "\\n"
