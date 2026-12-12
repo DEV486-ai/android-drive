@@ -1,0 +1,67 @@
+name: Android 8.1 Dependency Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compatibility branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install compile SDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          yes | sdkmanager --licenses || true
+
+      - name: Resolve production runtime dependencies
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:dependencies \
+            --configuration prodDebugRuntimeClasspath \
+            --console=plain | tee dependency-report.txt
+
+      - name: Capture key declared dependency versions
+        run: |
+          {
+            echo "## Android 8.1 dependency audit"
+            echo ""
+            echo "This is an investigation report, not proof of API 27 compatibility."
+            echo ""
+            echo "### SDK configuration"
+            grep -nE 'compileSdk|minSdk|targetSdk' buildSrc/src/main/kotlin/Config.kt || true
+            echo ""
+            echo "### Key versions"
+            grep -nE '^(androidx-compose|androidx-core|androidx-room|androidx-work|androidx-webkit|androidx-window|core|drive-sdk|kotlin|android-gradle-plugin) *=' gradle/libs.versions.toml || true
+            echo ""
+            echo "### Dependency resolution"
+            echo "See dependency-report.txt for the resolved prodDebug runtime graph."
+          } > ANDROID_8_1_DEPENDENCY_AUDIT.md
+
+          cat ANDROID_8_1_DEPENDENCY_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-8.1-Dependency-Audit
+          path: |
+            dependency-report.txt
+            ANDROID_8_1_DEPENDENCY_AUDIT.md
+          if-no-files-found: warn
+          retention-days: 14
