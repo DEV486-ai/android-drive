@@ -6,6 +6,7 @@ on:
       - android-8-1-compat-audit
     paths:
       - '.github/workflows/audit-android-8-1-dependencies.yml'
+      - '.github/scripts/**'
   workflow_dispatch:
 
 permissions:
@@ -28,9 +29,9 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install compile SDK
+      - name: Install Android SDK and NDK tools
         run: |
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018"
           yes | sdkmanager --licenses || true
 
       - name: Resolve production runtime dependencies
@@ -41,32 +42,67 @@ jobs:
             --configuration prodDebugRuntimeClasspath \
             --console=plain | tee dependency-report.txt
 
-      - name: Capture key declared dependency versions
+      - name: Export resolved runtime artifacts
+        run: |
+          ./gradlew --no-daemon \
+            -I .github/scripts/export-api27-runtime-artifacts.gradle \
+            :app:exportProdDebugRuntimeArtifacts \
+            --console=plain
+
+      - name: Inspect AAR manifests, metadata and native libraries
+        run: |
+          python3 .github/scripts/audit_android8.py \
+            build/api27-audit/artifacts \
+            > ANDROID_8_1_ARTIFACT_AUDIT.md
+          cat ANDROID_8_1_ARTIFACT_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run Android Lint API checks when available
+        continue-on-error: true
+        run: |
+          ./gradlew --no-daemon :app:tasks --all --console=plain > app-tasks.txt
+          if grep -qE '^[[:space:]]*lintProdDebug([[:space:]]|$)' app-tasks.txt; then
+            ./gradlew --no-daemon :app:lintProdDebug --console=plain \
+              2>&1 | tee android-lint-api27.txt
+          elif grep -qE '^[[:space:]]*lint([[:space:]]|$)' app-tasks.txt; then
+            ./gradlew --no-daemon :app:lint --console=plain \
+              2>&1 | tee android-lint-api27.txt
+          else
+            echo "No app lint task was discovered." | tee android-lint-api27.txt
+          fi
+
+      - name: Capture declared SDK and dependency versions
+        if: always()
         run: |
           {
-            echo "## Android 8.1 dependency audit"
-            echo ""
-            echo "This is an investigation report, not proof of API 27 compatibility."
-            echo ""
-            echo "### SDK configuration"
+            echo "# Android 8.1 compatibility investigation"
+            echo
+            echo "> This report is diagnostic only. It does not prove API 27 compatibility."
+            echo
+            echo "## SDK configuration"
             grep -nE 'compileSdk|minSdk|targetSdk' buildSrc/src/main/kotlin/Config.kt || true
-            echo ""
-            echo "### Key versions"
+            echo
+            echo "## Key declared dependency versions"
             grep -nE '^(androidx-compose|androidx-core|androidx-room|androidx-work|androidx-webkit|androidx-window|core|drive-sdk|kotlin|android-gradle-plugin) *=' gradle/libs.versions.toml || true
-            echo ""
-            echo "### Dependency resolution"
-            echo "See dependency-report.txt for the resolved prodDebug runtime graph."
+            echo
+            echo "## Interpretation notes"
+            echo "- AAR manifest uses-sdk declarations are reported separately from AAR minCompileSdk metadata."
+            echo "- minCompileSdk is a build-time requirement, not the Android runtime minimum."
+            echo "- Missing uses-sdk in an AAR manifest does not prove API 27 runtime support."
+            echo "- Native ABI and imported symbols are inventoried; symbol names alone do not prove the minimum Android API."
+            echo "- Review dependency-report.txt and android-lint-api27.txt alongside the artifact audit."
           } > ANDROID_8_1_DEPENDENCY_AUDIT.md
-
           cat ANDROID_8_1_DEPENDENCY_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload dependency audit reports
+      - name: Upload complete compatibility audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Android-8.1-Dependency-Audit
+          name: Android-8.1-Complete-Compatibility-Audit
           path: |
             dependency-report.txt
             ANDROID_8_1_DEPENDENCY_AUDIT.md
+            ANDROID_8_1_ARTIFACT_AUDIT.md
+            android-lint-api27.txt
+            build/api27-audit/artifacts/
           if-no-files-found: warn
           retention-days: 14
