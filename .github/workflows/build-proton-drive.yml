@@ -1,0 +1,86 @@
+
+name: Proton Drive Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Build Tools
+        run: |
+          sdkmanager "platform-tools" "build-tools;35.0.0"
+
+      - name: Build Proton Drive
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleProdDebug --stacktrace
+
+      - name: Check APK Compatibility
+        shell: bash
+        run: |
+          set -e
+
+          APK=$(find app/build/outputs/apk/prod/debug \
+            -maxdepth 1 -name "*.apk" -print -quit)
+
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+
+          "$AAPT" dump badging "$APK" > apk-info.txt
+
+          MIN=$(sed -n "s/^sdkVersion:'\([0-9]*\)'/\1/p" apk-info.txt | head -n 1)
+          TARGET=$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'/\1/p" apk-info.txt | head -n 1)
+
+          echo "Minimum SDK: $MIN"
+          echo "Target SDK: $TARGET"
+
+          if [ -z "$MIN" ]; then
+            echo "Could not detect Minimum SDK"
+            exit 1
+          elif [ "$MIN" -le 27 ]; then
+            echo "PASS: Android 8.1 minimum SDK check"
+          else
+            echo "FAIL: Android 8.1 not supported"
+          fi
+
+          echo "APK information:"
+          cat apk-info.txt
+
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+      - name: Upload APK and Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Proton-Drive-APK-Report
+          path: |
+            app/build/outputs/apk/prod/debug/*.apk
+            apk-info.txt
+          if-no-files-found: warn
+          retention-days: 7
+          
