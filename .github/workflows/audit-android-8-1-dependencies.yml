@@ -8,6 +8,7 @@ on:
       - '.github/workflows/audit-android-8-1-dependencies.yml'
       - '.github/scripts/**'
       - 'settings.gradle.kts'
+      - 'app/src/main/kotlin/**'
   workflow_dispatch:
 
 permissions:
@@ -51,7 +52,6 @@ jobs:
           cat ANDROID_8_1_ARTIFACT_AUDIT.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run Android Lint API checks when available
-        continue-on-error: true
         run: |
           APP_MODULE="$(cat android-app-module.txt)"
           ./gradlew --no-daemon "${APP_MODULE}:tasks" --all --console=plain > app-tasks.txt
