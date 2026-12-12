@@ -56,14 +56,14 @@ gradle.projectsEvaluated {
                         def destination = new File(outputDir, safeName + source.name.substring(source.name.lastIndexOf(".")))
                         java.nio.file.Files.copy(source.toPath(), destination.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        indexFile.append([id.group, id.module, version, destination.name].join("\\t") + "\\n")
+                        indexFile.append([id.group, id.module, version, destination.name].join("\t") + "\n")
                     }
                 }
-            new File(root.projectDir, "android-app-module.txt").text = app.path + "\\n"
+            new File(root.projectDir, "android-app-module.txt").text = app.path + "\n"
             new File(root.projectDir, "dependency-report.txt").text =
                 "Android application module: " + app.path + "\\nRuntime configuration: " + configuration.name +
                 "\\n\\n" + configuration.incoming.resolutionResult.allComponents
-                    .collect { it.id.displayName }.sort().join("\\n")
+                    .collect { it.id.displayName }.sort().join("\n")
             println("Android application module: " + app.path)
             println("Exported resolved runtime artifacts to " + outputDir)
         }
