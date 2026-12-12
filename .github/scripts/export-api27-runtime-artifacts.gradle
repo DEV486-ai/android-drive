@@ -1,0 +1,41 @@
+// Export the exact resolved production runtime artifacts for offline inspection.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.findProject(":app")
+    if (app == null) {
+        throw new GradleException("Expected Android application module :app was not found")
+    }
+
+    app.tasks.register("exportProdDebugRuntimeArtifacts") {
+        group = "verification"
+        description = "Exports resolved prodDebug runtime AAR/JAR artifacts for Android API 27 audit"
+
+        doLast {
+            def configuration = app.configurations.findByName("prodDebugRuntimeClasspath")
+            if (configuration == null) {
+                throw new GradleException("Configuration :app:prodDebugRuntimeClasspath was not found")
+            }
+
+            def outputDir = new File(gradle.rootProject.buildDir, "api27-audit/artifacts")
+            outputDir.mkdirs()
+            def indexFile = new File(outputDir, "artifact-index.tsv")
+            indexFile.text = "group\tmodule\tversion\tfile\n"
+
+            configuration.resolvedConfiguration.resolvedArtifacts
+                .sort { a, b -> a.moduleVersion.id.toString() <=> b.moduleVersion.id.toString() }
+                .each { artifact ->
+                    def source = artifact.file
+                    if (source.name.endsWith(".aar") || source.name.endsWith(".jar")) {
+                        def id = artifact.moduleVersion.id
+                        def safeName = ([id.group, id.name, id.version, artifact.classifier ?: "main"]
+                            .join("__").replaceAll("[^A-Za-z0-9_.-]", "_"))
+                        def destination = new File(outputDir, safeName + source.name.substring(source.name.lastIndexOf(".")))
+                        java.nio.file.Files.copy(source.toPath(), destination.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        indexFile.append([id.group, id.name, id.version, destination.name].join("\t") + "\n")
+                    }
+                }
+
+            println("Exported resolved runtime artifacts to " + outputDir)
+        }
+    }
+}
