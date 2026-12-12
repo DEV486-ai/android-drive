@@ -66,6 +66,10 @@ fun File.findModules(recursive: Boolean = false): Iterable<String> {
 
 rootDir.findModules(true).forEach { module -> include(module) }
 
+// Keep the primary Android application module explicitly included in CI.
+// The repository also discovers feature/library modules dynamically above.
+include(":app")
+
 pluginManagement {
     repositories {
         providers.environmentVariable("INTERNAL_REPOSITORY").orNull?.let { path ->
