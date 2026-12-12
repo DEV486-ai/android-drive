@@ -53,6 +53,7 @@ jobs:
 
       - name: Run Android Lint API checks when available
         run: |
+          set -o pipefail
           APP_MODULE="$(cat android-app-module.txt)"
           ./gradlew --no-daemon "${APP_MODULE}:tasks" --all --console=plain > app-tasks.txt
           if grep -qE '^[[:space:]]*lintProdDebug([[:space:]]|$)' app-tasks.txt; then
