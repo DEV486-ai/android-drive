@@ -1,9 +1,18 @@
 // Export resolved production runtime artifacts without assuming a Gradle project path.
 gradle.projectsEvaluated {
     def root = gradle.rootProject
+
+    // This init script is also applied to Gradle included builds (for example Proton Core).
+    // Only the main Proton Drive build has the app/ directory; ignore unrelated included builds.
+    def expectedAppBuildFile = new File(root.projectDir, "app/build.gradle.kts")
+    if (!expectedAppBuildFile.exists()) {
+        println("Skipping API 27 artifact export for unrelated included build: " + root.projectDir)
+        return
+    }
+
     def apps = root.allprojects.findAll { p -> p.plugins.hasPlugin("com.android.application") }
     if (apps.isEmpty()) {
-        throw new GradleException("No Android application module was found. Included projects: " +
+        throw new GradleException("Proton Drive app directory exists, but no Android application plugin was applied. Included projects: " +
             root.allprojects.collect { it.path }.join(", "))
     }
     def app = apps.find { it.name == "app" } ?: apps.first()
