@@ -1,6 +1,11 @@
 name: Android 8.1 Dependency Audit
 
 on:
+  push:
+    branches:
+      - android-8-1-compat-audit
+    paths:
+      - '.github/workflows/audit-android-8-1-dependencies.yml'
   workflow_dispatch:
 
 permissions:
