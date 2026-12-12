@@ -193,21 +193,17 @@ fun AppNavGraph(
     }
     LaunchedEffect(navController) {
         announceScreen(announceEvent, primaryAccount, navController, "App")
-        navController
-            .currentBackStack
-            .onEach { backStackEntries ->
-                val destinations = backStackEntries.map { entry -> entry.destination.route }.joinToString()
-                CoreLogger.d(DriveLogTag.UI, "App current back stack: $destinations")
+        navController.currentBackStackEntryFlow
+            .onEach { entry ->
+                CoreLogger.d(DriveLogTag.UI, "App current destination: ${entry.destination.route}")
             }
             .launchIn(this)
     }
     LaunchedEffect(homeNavController) {
         announceScreen(announceEvent, primaryAccount, homeNavController, "Home")
-        homeNavController
-            .currentBackStack
-            .onEach { backStackEntries ->
-                val destinations = backStackEntries.map { entry -> entry.destination.route }.joinToString()
-                CoreLogger.d(DriveLogTag.UI, "Home current back stack: $destinations")
+        homeNavController.currentBackStackEntryFlow
+            .onEach { entry ->
+                CoreLogger.d(DriveLogTag.UI, "Home current destination: ${entry.destination.route}")
             }
             .launchIn(this)
     }
