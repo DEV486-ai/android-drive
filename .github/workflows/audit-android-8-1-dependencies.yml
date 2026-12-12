@@ -34,19 +34,12 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018"
           yes | sdkmanager --licenses || true
 
-      - name: Resolve production runtime dependencies
+      - name: Export resolved production runtime artifacts and dependency graph
         run: |
-          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon :app:dependencies \
-            --configuration prodDebugRuntimeClasspath \
-            --console=plain | tee dependency-report.txt
-
-      - name: Export resolved runtime artifacts
-        run: |
           ./gradlew --no-daemon \
             -I .github/scripts/export-api27-runtime-artifacts.gradle \
-            :app:exportProdDebugRuntimeArtifacts \
+            :exportProdDebugRuntimeArtifacts \
             --console=plain
 
       - name: Inspect AAR manifests, metadata and native libraries
@@ -59,15 +52,16 @@ jobs:
       - name: Run Android Lint API checks when available
         continue-on-error: true
         run: |
-          ./gradlew --no-daemon :app:tasks --all --console=plain > app-tasks.txt
+          APP_MODULE="$(cat android-app-module.txt)"
+          ./gradlew --no-daemon "${APP_MODULE}:tasks" --all --console=plain > app-tasks.txt
           if grep -qE '^[[:space:]]*lintProdDebug([[:space:]]|$)' app-tasks.txt; then
-            ./gradlew --no-daemon :app:lintProdDebug --console=plain \
+            ./gradlew --no-daemon "${APP_MODULE}:lintProdDebug" --console=plain \
               2>&1 | tee android-lint-api27.txt
           elif grep -qE '^[[:space:]]*lint([[:space:]]|$)' app-tasks.txt; then
-            ./gradlew --no-daemon :app:lint --console=plain \
+            ./gradlew --no-daemon "${APP_MODULE}:lint" --console=plain \
               2>&1 | tee android-lint-api27.txt
           else
-            echo "No app lint task was discovered." | tee android-lint-api27.txt
+            echo "No app lint task was discovered for ${APP_MODULE}." | tee android-lint-api27.txt
           fi
 
       - name: Capture declared SDK and dependency versions
