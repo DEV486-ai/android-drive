@@ -1,25 +1,32 @@
-// Export the exact resolved production runtime artifacts for offline inspection.
+// Export resolved production runtime artifacts without assuming a Gradle project path.
 gradle.projectsEvaluated {
-    def app = gradle.rootProject.findProject(":app")
-    if (app == null) {
-        throw new GradleException("Expected Android application module :app was not found")
+    def root = gradle.rootProject
+    def apps = root.allprojects.findAll { p -> p.plugins.hasPlugin("com.android.application") }
+    if (apps.isEmpty()) {
+        throw new GradleException("No Android application module was found. Included projects: " +
+            root.allprojects.collect { it.path }.join(", "))
     }
-
-    app.tasks.register("exportProdDebugRuntimeArtifacts") {
+    def app = apps.find { it.name == "app" } ?: apps.first()
+    root.tasks.register("exportProdDebugRuntimeArtifacts") {
         group = "verification"
-        description = "Exports resolved prodDebug runtime AAR/JAR artifacts for Android API 27 audit"
-
+        description = "Exports resolved production runtime AAR/JAR artifacts for Android API 27 audit"
         doLast {
-            def configuration = app.configurations.findByName("prodDebugRuntimeClasspath")
+            def candidates = ["prodDebugRuntimeClasspath", "productionDebugRuntimeClasspath"]
+            def configuration = candidates.collect { app.configurations.findByName(it) }.find { it != null }
             if (configuration == null) {
-                throw new GradleException("Configuration :app:prodDebugRuntimeClasspath was not found")
+                configuration = app.configurations.findAll {
+                    it.name.endsWith("RuntimeClasspath") && it.name.toLowerCase().contains("debug")
+                }.sort { it.name }.find { it.name.toLowerCase().contains("prod") }
             }
-
-            def outputDir = new File(gradle.rootProject.buildDir, "api27-audit/artifacts")
+            if (configuration == null) {
+                throw new GradleException("No production debug RuntimeClasspath found in " + app.path +
+                    ". Available runtime configurations: " +
+                    app.configurations.findAll { it.name.endsWith("RuntimeClasspath") }.collect { it.name }.join(", "))
+            }
+            def outputDir = new File(root.buildDir, "api27-audit/artifacts")
             outputDir.mkdirs()
             def indexFile = new File(outputDir, "artifact-index.tsv")
-            indexFile.text = "group\tmodule\tversion\tfile\n"
-
+            indexFile.text = "group\\tmodule\\tversion\\tfile\\n"
             configuration.resolvedConfiguration.resolvedArtifacts
                 .sort { a, b -> a.moduleVersion.id.toString() <=> b.moduleVersion.id.toString() }
                 .each { artifact ->
@@ -31,10 +38,15 @@ gradle.projectsEvaluated {
                         def destination = new File(outputDir, safeName + source.name.substring(source.name.lastIndexOf(".")))
                         java.nio.file.Files.copy(source.toPath(), destination.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        indexFile.append([id.group, id.name, id.version, destination.name].join("\t") + "\n")
+                        indexFile.append([id.group, id.name, id.version, destination.name].join("\\t") + "\\n")
                     }
                 }
-
+            new File(root.projectDir, "android-app-module.txt").text = app.path + "\\n"
+            new File(root.projectDir, "dependency-report.txt").text =
+                "Android application module: " + app.path + "\\nRuntime configuration: " + configuration.name +
+                "\\n\\n" + configuration.incoming.resolutionResult.allComponents
+                    .collect { it.id.displayName }.sort().join("\\n")
+            println("Android application module: " + app.path)
             println("Exported resolved runtime artifacts to " + outputDir)
         }
     }
