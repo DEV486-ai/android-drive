@@ -39,8 +39,8 @@ fun NavHostController.runFromRoute(route: String, block: () -> Unit) = takeIf {
 }
 
 @Composable
-fun NavHostController.isCurrentDestination(route: String) = currentBackStack.map { entries ->
-    entries.lastOrNull()?.destination?.route == route
+fun NavHostController.isCurrentDestination(route: String) = currentBackStackEntryFlow.map { entry ->
+    entry.destination.route == route
 }.collectAsState(initial = false)
 
 val NavHostController.graphFlow: Flow<NavGraph?> get() = flow {
