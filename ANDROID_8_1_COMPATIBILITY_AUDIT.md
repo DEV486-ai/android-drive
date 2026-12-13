@@ -103,3 +103,22 @@ This establishes the intended GopenPGP **module version** for the Proton Core 34
 - Pinning the version is now evidence-based: use `v2.9.0-proton` as the candidate source, not the current V2 branch tip or V3 main.
 - Still required: reproduce the official Go 1.24.1 / Gomobile build from the matching Proton Core configuration; inspect AAR manifest/metadata and native ABI contents; verify all required Go modules and generated Java symbols; then perform a full Gradle build and API 27 device tests.
 - No binary AAR was committed, and no application dependency or source code was changed.
+
+
+## Official prebuilt AAR located (2026-12-13)
+
+A further check of the Proton Core source tree at commit `4ded50460a8ea624339b9ecdd69d5d582cd73233` found that the exact Android artifact is checked into that official Core revision:
+- Artifact path: `gopenpgp/gopenpgp.aar`
+- Size in Git tree: 22,570,695 bytes
+- Git blob SHA-1: `0151f7b41b77acfcf3b1fec9d4ffff1a6e815b38`
+- The same Core revision contains the matching `gopenpgp/build-config.json` pinning GopenPGP `v2.9.0-proton`, Go `1.24.1`, Java package `com.proton.gopenpgp`, Android target, and minimum Android API 21.
+- The Core 34.0.0 changelog commit `ca73a9815cebe12072bac362f891af91e52eaa11` has this GopenPGP update commit as its parent, tying the artifact/configuration to the 34.0.0 release history.
+
+### Safe retrieval added
+Added `scripts/fetch-proton-gopenpgp.sh`. Run it from the android-drive repository root. It downloads the AAR from the immutable Proton Core commit URL, verifies the exact Git blob SHA with `git hash-object`, and places it at `../proton-libs/gopenpgp/gopenpgp.aar`, which matches the relative path referenced by `app/build.gradle.kts`. It refuses to install the file if the integrity check fails.
+
+### Important limitations
+- The script has been committed but has **not** been executed in this environment. Therefore the AAR has not yet been downloaded into this working copy or verified by a local run.
+- The AAR's Git blob identity is verified against the official Git tree metadata, but its ZIP contents, embedded native ABIs, ELF minimum API, and exported Java symbols have not yet been inspected.
+- This does not establish overall Android 8.1 compatibility. The full app dependency graph and runtime/device acceptance tests remain outstanding.
+- No app source/dependency changes were made and no GitHub Actions workflow was triggered.
