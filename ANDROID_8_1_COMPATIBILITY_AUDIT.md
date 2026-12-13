@@ -81,3 +81,25 @@ Do not copy the current GopenPGP main branch or a random prebuilt AAR into this 
 - No AAR or Go source copied into the app repository.
 - No dependency version changed; no app source changed; no workflow run.
 - Next: inspect the Proton Core 34.0.0 source/build configuration and the Drive 2.28.0-era dependency history to pin the exact GopenPGP source revision and build environment.
+
+
+## Proton Core / GopenPGP version pin (2026-12-13)
+
+### Version mapping established from official Proton Core history
+- The Drive 2.28.0 baseline declares Proton Core 34.0.0.
+- Proton Core's 34.0.0 changelog (released 2025-07-10) explicitly records its GopenPGP update as `v2.9.0-proton`, with 16 KB page-size support.
+- The corresponding Proton Core commit `4ded50460a8ea624339b9ecdd69d5d582cd73233` contains `gopenpgp/build-config.json`, which pins:
+  - Go toolchain: 1.24.1
+  - Go module: `github.com/ProtonMail/gopenpgp/v2@v2.9.0-proton`
+  - Additional modules: `github.com/ProtonMail/go-srp@v0.0.7` and `github.com/ProtonMail/pm-key-transparency-go-client@v0.0.1`
+  - Java package: `com.proton.gopenpgp`
+  - Android minimum API in the build config: 21
+  - Gomobile target: Android
+- The official GopenPGP tag `v2.9.0-proton` resolves to commit `058c855df5125aaa1e53f42e8889da7d9f4af571`.
+- The Proton Core build config lists the Android-bound packages: `crypto`, `armor`, `constants`, `models`, `subtle`, and `helper`.
+
+### Interpretation and remaining verification
+This establishes the intended GopenPGP **module version** for the Proton Core 34.0.0 dependency family and gives its official Android build configuration. The build-config API floor of 21 is encouraging for API 27, but it is not by itself proof that the complete generated AAR, native libraries, or the complete Drive dependency graph work on Android 8.1. The AAR itself is generated output and is not present in this source repository.
+- Pinning the version is now evidence-based: use `v2.9.0-proton` as the candidate source, not the current V2 branch tip or V3 main.
+- Still required: reproduce the official Go 1.24.1 / Gomobile build from the matching Proton Core configuration; inspect AAR manifest/metadata and native ABI contents; verify all required Go modules and generated Java symbols; then perform a full Gradle build and API 27 device tests.
+- No binary AAR was committed, and no application dependency or source code was changed.
