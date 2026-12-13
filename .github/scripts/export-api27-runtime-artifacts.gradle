@@ -56,15 +56,18 @@ gradle.projectsEvaluated {
                         def destination = new File(outputDir, safeName + source.name.substring(source.name.lastIndexOf(".")))
                         java.nio.file.Files.copy(source.toPath(), destination.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        indexFile.append([id.group, id.module, version, destination.name].join("\t") + "\n")
+                        indexFile.append([id.group, id.module, version, destination.name].join("\\t") + "\\n")
                     }
                 }
-            // Inspect older published Rust SDK AARs as candidates before changing the app dependency.
-            // Keep this non-transitive: this step answers the first gate (SDK AAR manifest/native payload),
-            // while each candidate's full dependency graph must be audited separately before adoption.
-            def candidateVersions = ["0.29.1-rust", "0.30.0-rust", "0.31.1-rust", "0.32.1-rust"]
+            // Retrieve progressively older published Rust SDK AARs. These are candidates only:
+            // inspect their manifest/native API requirements and audit their complete dependency
+            // graphs before considering any version for the app.
+            def candidateVersions = [
+                "0.28.1-rust", "0.28.0-rust", "0.27.0-rust",
+                "0.26.0-rust", "0.25.0-rust", "0.24.0-rust"
+            ]
             def candidateReport = new File(root.projectDir, "api27-sdk-candidates.txt")
-            candidateReport.text = "# Historical Proton Drive SDK candidate artifact retrieval\n"
+            candidateReport.text = "# Historical Proton Drive SDK candidate artifact retrieval\\n"
             candidateVersions.each { candidateVersion ->
                 try {
                     def candidateDependency = app.dependencies.create("me.proton.drive:sdk:" + candidateVersion)
@@ -73,28 +76,28 @@ gradle.projectsEvaluated {
                     def candidateFiles = candidateConfiguration.resolve()
                     def aar = candidateFiles.find { it.name.endsWith(".aar") }
                     if (aar == null) {
-                        candidateReport.append("- " + candidateVersion + ": resolved, but no AAR was returned.\n")
+                        candidateReport.append("- " + candidateVersion + ": resolved, but no AAR was returned.\\n")
                     } else {
                         def destination = new File(outputDir, "candidate__me.proton.drive__sdk__" +
                             candidateVersion.replaceAll("[^A-Za-z0-9_.-]", "_") + ".aar")
                         java.nio.file.Files.copy(aar.toPath(), destination.toPath(),
                             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                        candidateReport.append("- " + candidateVersion + ": downloaded " + destination.name + "\n")
+                        candidateReport.append("- " + candidateVersion + ": downloaded " + destination.name + "\\n")
                         println("Downloaded historical Drive SDK candidate " + candidateVersion)
                     }
                 } catch (Exception exception) {
                     candidateReport.append("- " + candidateVersion + ": retrieval failed: " +
-                        exception.message + "\n")
+                        exception.message + "\\n")
                     println("Could not retrieve historical Drive SDK candidate " + candidateVersion +
                         ": " + exception.message)
                 }
             }
             new File(root.projectDir, "api27-sdk-candidates.txt").text = candidateReport.text
-            new File(root.projectDir, "android-app-module.txt").text = app.path + "\n"
+            new File(root.projectDir, "android-app-module.txt").text = app.path + "\\n"
             new File(root.projectDir, "dependency-report.txt").text =
                 "Android application module: " + app.path + "\\nRuntime configuration: " + configuration.name +
                 "\\n\\n" + configuration.incoming.resolutionResult.allComponents
-                    .collect { it.id.displayName }.sort().join("\n")
+                    .collect { it.id.displayName }.sort().join("\\n")
             println("Android application module: " + app.path)
             println("Exported resolved runtime artifacts to " + outputDir)
         }
