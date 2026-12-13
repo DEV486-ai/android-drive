@@ -57,3 +57,21 @@ The repository tree for the 2.28.0 baseline does not contain either the `proton-
 4. Inspect the APK and perform API 27 device testing.
 
 No application source or dependency versions were changed during this follow-up review. No CI workflow was triggered.
+
+
+## GopenPGP upstream investigation (2026-12-13)
+
+### Official upstream located
+- The application references Proton's GopenPGP build via `includeCoreBuild { branch.set("main"); includeBuild("gopenpgp") }` and uses a local `../../proton-libs/gopenpgp/gopenpgp.aar` dependency.
+- The official upstream repository is `ProtonMail/gopenpgp` (public GitHub repository).
+- Its current README identifies the main branch as GopenPGP V3 and explicitly says V3 is not backward compatible with V2; V2 is maintained on the separate `v2` branch.
+
+### Important compatibility decision
+Do not copy the current GopenPGP main branch or a random prebuilt AAR into this app. The Android app source expects a specific Proton Core/GopenPGP API pairing, and a V3/V2 mismatch could break cryptographic operations or the build. The exact GopenPGP revision and Android AAR packaging expected by Proton Drive 2.28.0 have not yet been established from the checked-in repository. The app's build configuration refers to a local directory outside the repository, so this dependency is supplied by Proton's build environment/setup rather than being committed here.
+
+### Status and next step
+- Official upstream repository identified: `ProtonMail/gopenpgp`.
+- API compatibility between the app's expected binding and upstream V2/V3 not yet proven.
+- No AAR or Go source copied into the app repository.
+- No dependency version changed; no app source changed; no workflow run.
+- Next: determine the exact V2 revision and Android/mobile build recipe used by the 2.28.0-era Proton Core dependency, then verify its AAR ABI and API floor before integrating it.
