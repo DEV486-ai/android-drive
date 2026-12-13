@@ -34,7 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,8 +84,8 @@ fun MoveToFolder(
         action = { folderId -> folderHighlightState.scrollToId = folderId },
     )
 
-    val context = LocalContext.current
-    LaunchedEffect(viewModel, LocalContext.current) {
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel, resources) {
         viewModel.snackbarEffect
             .onEach { effect ->
                 when (effect) {
@@ -93,7 +93,7 @@ fun MoveToFolder(
                         type = ProtonSnackbarType.ERROR,
                         message = when (effect) {
                             is SnackbarEffect.ShowSnackbar.Message -> effect.message
-                            is SnackbarEffect.ShowSnackbar.Resource -> context.getString(effect.resource)
+                            is SnackbarEffect.ShowSnackbar.Resource -> resources.getString(effect.resource)
                         }
                     )
                 }
