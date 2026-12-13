@@ -1,0 +1,72 @@
+name: Android APK build (API 27 compatibility)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Proton Drive devDebug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out Android 8.1 branch
+        uses: actions/checkout@v4
+        with:
+          ref: android-8-1-proton-2.28.0-base
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Download and verify pinned Proton GopenPGP AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          core_commit="4ded50460a8ea624339b9ecdd69d5d582cd73233"
+          expected_git_blob_sha="0151f7b41b77acfcf3b1fec9d4ffff1a6e815b38"
+          destination="../proton-libs/gopenpgp/gopenpgp.aar"
+          mkdir -p "$(dirname "$destination")"
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/ProtonMail/protoncore_android/${core_commit}/gopenpgp/gopenpgp.aar" \
+            --output "$destination"
+          actual_git_blob_sha="$(git hash-object "$destination")"
+          if [[ "$actual_git_blob_sha" != "$expected_git_blob_sha" ]]; then
+            echo "GopenPGP AAR integrity check failed." >&2
+            echo "Expected: $expected_git_blob_sha" >&2
+            echo "Actual:   $actual_git_blob_sha" >&2
+            exit 1
+          fi
+          echo "Verified GopenPGP AAR: $actual_git_blob_sha"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build devDebug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDevDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: proton-drive-dev-debug-api27-check
+          path: app/build/outputs/apk/dev/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
