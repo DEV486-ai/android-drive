@@ -20,6 +20,7 @@ package me.proton.android.drive.extension
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
@@ -39,8 +40,10 @@ fun NavHostController.runFromRoute(route: String, block: () -> Unit) = takeIf {
 }
 
 @Composable
-fun NavHostController.isCurrentDestination(route: String) = currentBackStackEntryFlow.map { entry ->
-    entry.destination.route == route
+fun NavHostController.isCurrentDestination(route: String) = remember(this, route) {
+    currentBackStackEntryFlow.map { entry ->
+        entry.destination.route == route
+    }
 }.collectAsState(initial = false)
 
 val NavHostController.graphFlow: Flow<NavGraph?> get() = flow {
