@@ -1,3 +1,4 @@
+
 /*
  * Copyright (c) 2023 Proton AG.
  * This file is part of Proton Drive.
@@ -38,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -92,16 +93,22 @@ fun UploadToScreen(
     }
     val snackbarHostState = remember { ProtonSnackbarHostState() }
     val folderHighlightState = rememberFolderHighlightState()
+
     if (canHideOverlayWindows()) {
         HideOverlayWindowsEffect()
     }
+
     FolderCreatedEffect(
         flow = viewModel.folderCreatedFlow,
         onConsumed = viewModel::consumeFolderCreated,
-        action = { folderId -> folderHighlightState.scrollToId = folderId },
+        action = { folderId ->
+            folderHighlightState.scrollToId = folderId
+        },
     )
-    val context = LocalContext.current
-    LaunchedEffect(viewModel, LocalContext.current) {
+
+    val resources = LocalResources.current
+
+    LaunchedEffect(viewModel, resources) {
         viewModel.snackbarEffect
             .onEach { effect ->
                 when (effect) {
@@ -109,13 +116,15 @@ fun UploadToScreen(
                         type = effect.type,
                         message = when (effect) {
                             is SnackbarEffect.ShowSnackbar.Message -> effect.message
-                            is SnackbarEffect.ShowSnackbar.Resource -> context.getString(effect.resource)
+                            is SnackbarEffect.ShowSnackbar.Resource ->
+                                resources.getString(effect.resource)
                         }
                     )
                 }
             }
             .launchIn(this)
     }
+
     UploadTo(
         viewState = viewState,
         viewEvent = viewEvent,
@@ -144,7 +153,9 @@ fun UploadTo(
     onScrollCompleted: () -> Unit = {},
     highlightedId: LinkId? = null,
 ) {
-    BackHandler(enabled = viewState.isBackHandlerEnabled) { viewEvent.onTopAppBarNavigation() }
+    BackHandler(enabled = viewState.isBackHandlerEnabled) {
+        viewEvent.onTopAppBarNavigation()
+    }
 
     Box(
         modifier
@@ -167,11 +178,15 @@ fun UploadTo(
                     onClick = viewEvent.onCreateFolder,
                 )
             }
+
             SingleRowLinkNames(
                 linkNames = viewState.fileNames,
-                modifier = Modifier
-                    .padding(horizontal = DefaultSpacing, vertical = SmallSpacing),
+                modifier = Modifier.padding(
+                    horizontal = DefaultSpacing,
+                    vertical = SmallSpacing,
+                ),
             )
+
             Files(
                 modifier = Modifier.weight(1f),
                 driveLinks = driveLinks,
@@ -182,6 +197,7 @@ fun UploadTo(
                 onScrollCompleted = onScrollCompleted,
                 highlightedId = highlightedId,
             ) {}
+
             Row(
                 Modifier
                     .align(Alignment.End)
@@ -202,13 +218,15 @@ fun UploadTo(
                         }
                         .padding(start = SmallSpacing)
                         .testTag(UploadToScreenTestTag.uploadButton),
-                    onClick = { viewEvent.upload() },
+                    onClick = {
+                        viewEvent.upload()
+                    },
                 ) {
                     Text(text = stringResource(id = I18N.string.upload_title))
                 }
             }
-
         }
+
         ProtonSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -223,18 +241,22 @@ fun SingleRowLinkNames(
     modifier: Modifier = Modifier,
 ) {
     val numberOfLinks = linkNames.size
+
     if (numberOfLinks > 1) {
         Row(
             modifier = modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = linkNames.filter { name -> name.isNotBlank() }.joinToString(),
+                text = linkNames.filter { name ->
+                    name.isNotBlank()
+                }.joinToString(),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 style = ProtonTheme.typography.defaultNorm,
                 modifier = Modifier.weight(1f)
             )
+
             Text(
                 text = pluralStringResource(
                     id = I18N.plurals.number_of_items,
@@ -257,10 +279,11 @@ fun SingleRowLinkNames(
     }
 }
 
-// From Android 12 the system blocks touches passing through other apps' windows, so hiding
-// overlays is enough; before that obscured taps on Upload are rejected and reported
+// From Android 12 the system blocks touches passing through other apps' windows,
+// so hiding overlays is enough; before that obscured taps on Upload are rejected and reported.
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
-private fun canHideOverlayWindows() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+private fun canHideOverlayWindows() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 object UploadToScreenTestTag {
     const val screen = "upload to screen"
@@ -272,6 +295,12 @@ object UploadToScreenTestTag {
 @Composable
 private fun PreviewSingleRowFileNames() {
     SingleRowLinkNames(
-        linkNames = listOf("first.jpg", "second.pdf", "third.mp4", "fourth.doc", "fifth.txt"),
+        linkNames = listOf(
+            "first.jpg",
+            "second.pdf",
+            "third.mp4",
+            "fourth.doc",
+            "fifth.txt",
+        ),
     )
 }
