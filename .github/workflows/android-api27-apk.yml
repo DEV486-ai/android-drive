@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           core_commit="4ded50460a8ea624339b9ecdd69d5d582cd73233"
-          expected_sha1="0151f7b41b77acfcf3b1fec9d4ffff1a6e815b38"
+          expected_sha1="cda964ad5bab7ffafb518e4e22e8e995b43ad153"
           destination="../proton-libs/gopenpgp/gopenpgp.aar"
           mkdir -p "$(dirname "$destination")"
           curl --fail --location --silent --show-error \
