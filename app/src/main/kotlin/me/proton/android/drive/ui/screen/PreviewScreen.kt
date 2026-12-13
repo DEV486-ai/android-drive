@@ -19,6 +19,7 @@
 package me.proton.android.drive.ui.screen
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.launchIn
@@ -74,8 +74,8 @@ fun PreviewScreen(
         initialValue = viewModel.initialViewState
     )
     val modalBottomSheetContentState = rememberModalBottomSheetContentState()
-    val mainActivity = LocalContext.current as? MainActivity
-    LaunchedEffect(LocalContext.current) {
+    val mainActivity = LocalActivity.current as? MainActivity
+    LaunchedEffect(LocalActivity.current) {
         viewModel.previewEffect
             .onEach { previewEffect ->
                 when (previewEffect) {
