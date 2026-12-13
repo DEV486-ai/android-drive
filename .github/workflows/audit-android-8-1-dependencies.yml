@@ -96,6 +96,7 @@ jobs:
           name: Android-8.1-Complete-Compatibility-Audit
           path: |
             dependency-report.txt
+            api27-sdk-candidates.txt
             ANDROID_8_1_DEPENDENCY_AUDIT.md
             ANDROID_8_1_ARTIFACT_AUDIT.md
             android-lint-api27.txt
