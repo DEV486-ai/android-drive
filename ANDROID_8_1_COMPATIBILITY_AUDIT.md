@@ -32,3 +32,28 @@ The declared minimum SDK (26) is lower than API 27, so the baseline does not rej
 - Notifications and foreground/background transfer behavior are verified on API 27.
 
 Do not describe the app as Android 8.1 compatible until the acceptance checks above pass.
+
+
+## Follow-up source/build review (2026-12-13)
+
+### Confirmed build configuration
+- The baseline uses Gradle 8.9 and Android Gradle Plugin 8.7.3.
+- The version catalog declares Kotlin 2.0.21, Proton Core 34.0.0, Compose 1.7.5, Room 2.6.1, WorkManager 2.10.0, AndroidX Core 1.12.0, and WebKit 1.14.0.
+- The app depends on the local file `../../proton-libs/gopenpgp/gopenpgp.aar`.
+- `settings.gradle.kts` calls `includeCoreBuild { includeBuild("gopenpgp") }`.
+
+### Build blocker found
+The repository tree for the 2.28.0 baseline does not contain either the `proton-libs/gopenpgp/gopenpgp.aar` file or the `gopenpgp` included-build directory. Therefore a clean checkout of this repository alone is not yet a self-contained build input. The missing Proton GopenPGP dependency/source must be obtained from its authorized upstream source or an official build setup before a meaningful Gradle build can be attempted. Do not replace it with an arbitrary AAR: it is part of the cryptographic implementation.
+
+### API 27 code review sample
+- The app-lock KeyStore helper guards `setUserAuthenticationParameters` behind `SDK_INT >= R`, which is appropriate for older Android versions.
+- This is only a sample review, not a whole-repository API scan.
+- The manifest still contains newer permission/attribute declarations. Their compatibility and merged-manifest behavior must be validated on API 27; no speculative manifest edits were made.
+
+### Next required work
+1. Resolve the exact GopenPGP source/AAR expected by the 2.28.0 build and document its provenance, version, ABI coverage, and API floor.
+2. Obtain dependency metadata for the full release runtime graph, including Proton Core transitive dependencies.
+3. Run a controlled build only after the missing build input is available.
+4. Inspect the APK and perform API 27 device testing.
+
+No application source or dependency versions were changed during this follow-up review. No CI workflow was triggered.
