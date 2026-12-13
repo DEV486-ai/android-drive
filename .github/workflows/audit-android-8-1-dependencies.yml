@@ -99,6 +99,9 @@ jobs:
             ANDROID_8_1_DEPENDENCY_AUDIT.md
             ANDROID_8_1_ARTIFACT_AUDIT.md
             android-lint-api27.txt
+            app/build/reports/lint-results-prodDebug.html
+            app/build/intermediates/lint_intermediate_text_report/prodDebug/lintReportProdDebug/lint-results-prodDebug.txt
+            app/build/intermediates/lint_vital_partial_results/prodDebug/lintVitalProdDebug/*.xml
             build/api27-audit/artifacts/
           if-no-files-found: warn
           retention-days: 14
