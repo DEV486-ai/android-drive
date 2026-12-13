@@ -33,7 +33,6 @@ The declared minimum SDK (26) is lower than API 27, so the baseline does not rej
 
 Do not describe the app as Android 8.1 compatible until the acceptance checks above pass.
 
-
 ## Follow-up source/build review (2026-12-13)
 
 ### Confirmed build configuration
@@ -58,7 +57,6 @@ The repository tree for the 2.28.0 baseline does not contain either the `proton-
 
 No application source or dependency versions were changed during this follow-up review. No CI workflow was triggered.
 
-
 ## GopenPGP upstream investigation (2026-12-13)
 
 ### Official upstream located
@@ -69,9 +67,17 @@ No application source or dependency versions were changed during this follow-up 
 ### Important compatibility decision
 Do not copy the current GopenPGP main branch or a random prebuilt AAR into this app. The Android app source expects a specific Proton Core/GopenPGP API pairing, and a V3/V2 mismatch could break cryptographic operations or the build. The exact GopenPGP revision and Android AAR packaging expected by Proton Drive 2.28.0 have not yet been established from the checked-in repository. The app's build configuration refers to a local directory outside the repository, so this dependency is supplied by Proton's build environment/setup rather than being committed here.
 
+### V2 Android packaging confirmed
+- The official `ProtonMail/gopenpgp` `v2` branch README documents building the mobile library with Gomobile using `sh build.sh`.
+- The branch's official `build.sh` sets the Android output extension to `.aar`, names the output `gopenpgp.aar`, and invokes `gomobile bind -tags mobile -target android -javapkg=com.proton.gopenpgp`.
+- The script exports the V2 Go packages `crypto`, `armor`, `constants`, `models`, `subtle`, and `helper` into the Android binding.
+- This confirms an official AAR production route exists. It does **not** establish which V2 commit or build-toolchain revision was used for Drive 2.28.0, nor prove that a newly built AAR is API/ABI compatible with that app.
+- The currently observed V2 branch tip is a 2026 commit, much newer than the 2.28.0 baseline. It must not be treated as the historical dependency revision without further evidence.
+
 ### Status and next step
-- Official upstream repository identified: `ProtonMail/gopenpgp`.
-- API compatibility between the app's expected binding and upstream V2/V3 not yet proven.
+- Official upstream repository and V2 AAR build recipe identified.
+- Exact historical V2 revision expected by Proton Core 34.0.0 / Drive 2.28.0 remains unverified.
+- AAR ABI coverage, native minimum Android API, and generated Java API compatibility remain unverified.
 - No AAR or Go source copied into the app repository.
 - No dependency version changed; no app source changed; no workflow run.
-- Next: determine the exact V2 revision and Android/mobile build recipe used by the 2.28.0-era Proton Core dependency, then verify its AAR ABI and API floor before integrating it.
+- Next: inspect the Proton Core 34.0.0 source/build configuration and the Drive 2.28.0-era dependency history to pin the exact GopenPGP source revision and build environment.
