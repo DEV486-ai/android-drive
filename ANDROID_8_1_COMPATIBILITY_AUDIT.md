@@ -122,3 +122,17 @@ Added `scripts/fetch-proton-gopenpgp.sh`. Run it from the android-drive reposito
 - The AAR's Git blob identity is verified against the official Git tree metadata, but its ZIP contents, embedded native ABIs, ELF minimum API, and exported Java symbols have not yet been inspected.
 - This does not establish overall Android 8.1 compatibility. The full app dependency graph and runtime/device acceptance tests remain outstanding.
 - No app source/dependency changes were made and no GitHub Actions workflow was triggered.
+
+
+## GopenPGP packaging metadata cross-check (2026-12-13)
+
+The pinned Proton Core 34.0.0 revision's `gopenpgp/build-config.json` and `gopenpgp/build.gradle` were re-read directly:
+- Go module dependency remains `github.com/ProtonMail/gopenpgp/v2@v2.9.0-proton`.
+- The separately generated Maven package version is `2.9.1`; do not confuse this packaging version with the Go module version.
+- The Gradle included build publishes the local `gopenpgp.aar` as its default artifact.
+- The build config still declares Android API 21 as the minimum target and Go 1.24.1.
+
+### Current verification boundary
+The exact AAR blob is identified in the official Git tree by SHA `0151f7b41b77acfcf3b1fec9d4ffff1a6e815b38` and size 22,570,695 bytes, but this session's GitHub text-fetch interface cannot retrieve binary bytes for ZIP/ELF inspection. The repository's integrity-checking download script is therefore the next practical retrieval route from a machine with `curl` and `git` installed. No claim is made yet about the AAR's ABI list or native ELF API floor.
+
+The Drive settings file also confirms that the included GopenPGP build is configured from branch `main` via the Proton include-core-build Gradle plugin (version 1.3.0), while the app separately consumes the local AAR path. This means the build setup has two related inputs that must be kept consistent; the exact plugin checkout behavior and local included-build contents still need inspection before editing the build logic.
