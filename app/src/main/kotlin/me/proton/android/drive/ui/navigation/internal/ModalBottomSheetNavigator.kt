@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.FloatingWindow
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -153,6 +154,7 @@ private fun ModalBottomSheetContent(
     onDismiss: () -> Unit,
 ) {
     val destination = backStackEntry.destination as ModalBottomSheetNavigator.Destination
+    val lifecycleState by backStackEntry.lifecycle.currentStateAsState()
     val sheetState = rememberProtonModalBottomSheetState()
     ModalBottomSheet(
         viewState = destination.viewState,
@@ -160,7 +162,7 @@ private fun ModalBottomSheetContent(
             // I don't know why exactly we need this check here as well as above but I believe that if we show and
             // dismiss very quickly the bottom sheet, the currentState can pass in DESTROYED before this is called
             // and it crashes so better safe than sorry
-            if (backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            if (lifecycleState.isAtLeast(Lifecycle.State.STARTED)) {
                 backStackEntry.LocalOwnersProvider(saveableStateHolder) {
                     destination.content(backStackEntry, runAction)
                 }
