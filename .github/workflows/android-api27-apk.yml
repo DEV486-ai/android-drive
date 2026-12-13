@@ -37,6 +37,16 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The include-core-build plugin clones Proton Core into ../proton-libs.
+      # Initialize that included build before placing the standalone GopenPGP AAR there.
+      - name: Initialize Proton Core included build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew help --no-daemon --stacktrace
+
       - name: Download and verify pinned Proton GopenPGP AAR
         shell: bash
         run: |
@@ -57,12 +67,8 @@ jobs:
           fi
           echo "Verified GopenPGP AAR SHA-1: $actual_sha1"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
       - name: Build prodDebug APK
         run: |
-          chmod +x ./gradlew
           ./gradlew :app:assembleProdDebug --no-daemon --stacktrace
 
       - name: Upload APK
